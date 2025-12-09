@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic AI Chatbot</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background-color: #f4f4f9; }
+        .chat-container { background: white; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); height: 500px; display: flex; flex-direction: column; overflow: hidden; }
+        .chat-box { flex: 1; padding: 20px; overflow-y: auto; border-bottom: 1px solid #eee; }
+        .message { margin-bottom: 15px; padding: 10px 15px; border-radius: 20px; max-width: 75%; line-height: 1.5; }
+        .user { background-color: #007bff; color: white; align-self: flex-end; margin-left: auto; }
+        .bot { background-color: #e9ecef; color: #333; align-self: flex-start; margin-right: auto; }
+        .input-area { display: flex; padding: 20px; background: #fff; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 25px; outline: none; transition: border 0.3s; }
+        input:focus { border-color: #007bff; }
+        button { margin-left: 10px; padding: 12px 25px; background: #007bff; color: white; border: none; border-radius: 25px; cursor: pointer; font-weight: bold; transition: background 0.3s; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .loading { font-style: italic; color: #666; font-size: 0.9em; margin-bottom: 10px; }
+        .sources { font-size: 0.8em; margin-top: 5px; color: #666; padding-top: 5px; border-top: 1px solid rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <h2 style="text-align: center; color: #333;">🤖 Agentic AI RAG Chatbot</h2>
+    <div class="chat-container">
+        <div class="chat-box" id="chat-box">
+            <div class="message bot">Hello! I can answer questions about Agentic AI. Ask me anything!</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="user-input" placeholder="Type your question here..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()" id="send-btn">Send</button>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        async function sendMessage() {
+            const query = userInput.value.trim();
+            if (!query) return;
+
+            // 1. Add User Message
+            addMessage(query, 'user');
+            userInput.value = '';
+            sendBtn.disabled = true;
+
+            // 2. Add Loading Indicator
+            const loadingId = 'loading-' + Date.now();
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'loading';
+            loadingDiv.id = loadingId;
+            loadingDiv.innerText = 'Thinking...';
+            chatBox.appendChild(loadingDiv);
+
+            try {
+                // 3. Call API
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query })
+                });
+
+                const data = await response.json();
+                
+                // Remove loading
+                document.getElementById(loadingId).remove();
+
+                // 4. Format Bot Response
+                let botHtml = data.answer;
+                
+                // Append Sources if available
+                if (data.sources && data.sources.length > 0) {
+                    botHtml += `<div class="sources"><strong>Sources:</strong><br>`;
+                    data.sources.forEach(s => {
+                        botHtml += `• Page ${s.page}<br>`;
+                    });
+                    botHtml += `</div>`;
+                }
+
+                addMessage(botHtml, 'bot', true);
+
+            } catch (error) {
+                document.getElementById(loadingId).remove();
+                addMessage("Error: Could not connect to the server.", 'bot');
+            }
+
+            sendBtn.disabled = false;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function addMessage(text, type, isHtml = false) {
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            if (isHtml) div.innerHTML = text;
+            else div.innerText = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
